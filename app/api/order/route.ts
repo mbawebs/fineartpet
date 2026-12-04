@@ -25,17 +25,19 @@ export async function POST(request:Request){
  const selectedPrice=offer==='christmas'?'price_1UddbFIwbFzDOmRLzFGIXHTL':e.STRIPE_PRICE_ID;
  const email=String(form.get('email')||'').trim();
  const instagram=String(form.get('instagram')||'').trim();
+ const petName=String(form.get('pet_name')||'').trim().replace(/[\r\n\t]+/g,' ');
+ const dogStory=String(form.get('dog_story')||'').trim().replace(/[\r\n\t]+/g,' ');
  const referenceLinks=String(form.get('reference_links')||'').trim().replace(/[\r\n\t]+/g,'\n');
  const location=String(form.get('location')||'').trim().replace(/[\r\n\t]+/g,' ');
  const consent=form.get('consent')==='yes';
  const mediaField=isVideo?'materials':'photos';
  const files=form.getAll(mediaField).filter((item):item is File=>item instanceof File&&item.size>0);
  const quantity=Number(form.get('quantity'));
- const referenceInfo=isVideo?[referenceLinks?`Social / website links:\n${referenceLinks}`:'',location?`Location: ${location}`:''].filter(Boolean).join('\n\n'):instagram;
+ const referenceInfo=isVideo?[petName?`Dog’s name: ${petName}`:'',dogStory?`Dog’s story / video narrative: ${dogStory}`:'',referenceLinks?`Social media links:\n${referenceLinks}`:'',location?`Location: ${location}`:''].filter(Boolean).join('\n\n'):instagram;
 
- if(!['classic','christmas','dog_video'].includes(offer)||email.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||instagram.length>40||referenceLinks.length>1200||location.length>120) return Response.json({error:'Please check the order details and try again.'},{status:400});
+ if(!['classic','christmas','dog_video'].includes(offer)||email.length>254||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||instagram.length>40||petName.length>80||dogStory.length>1000||referenceLinks.length>1200||location.length>120) return Response.json({error:'Please check the order details and try again.'},{status:400});
  if(isVideo){
-  if(quantity!==1||files.length>6||files.reduce((total,file)=>total+file.size,0)>50_000_000||(!files.length&&!referenceLinks)) return Response.json({error:'Upload a photo or video, or provide a social media or website link. Use up to 6 files and 50 MB total.'},{status:400});
+  if(!petName||quantity!==1||files.length>6||files.reduce((total,file)=>total+file.size,0)>50_000_000||(!files.length&&!referenceLinks)) return Response.json({error:'Enter your dog’s name and upload a photo or video, or provide a social media link.'},{status:400});
  }else if(holidayMessage.length>80||!['black','white','christmas'].includes(background)||!Number.isInteger(quantity)||quantity<1||quantity>10||files.length!==quantity){
   return Response.json({error:'Please provide one photo per pet and complete the order details.'},{status:400});
  }
@@ -67,7 +69,7 @@ export async function POST(request:Request){
   const statements=[e.DB.prepare('INSERT INTO orders (id,email,instagram,consent,quantity,amount,created_at,payment_status,background) VALUES (?,?,?,?,?,?,?,?,?)').bind(id,email,referenceInfo||null,consent?1:0,quantity,unitAmount*quantity,new Date().toISOString(),'pending',storedBackground),...stored.map((key,index)=>e.DB!.prepare('INSERT INTO photos (id,order_id,object_key,content_type,original_name) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),id,key,files[index].type,files[index].name.slice(0,120)))];
   await e.DB.batch(statements);
   const lineItems:Stripe.Checkout.SessionCreateParams.LineItem[]=isVideo?[{price_data:{currency:'usd',product_data:{name:'Dedicated Dog Video'},unit_amount:5000},quantity:1}]:[{price:selectedPrice,quantity}];
-  const session=await stripe.checkout.sessions.create({mode:'payment',line_items:lineItems,customer_email:email,client_reference_id:id,metadata:{order_id:id,site:'pet_portraits',offer,holiday_message:offer==='christmas'?holidayMessage:''},success_url:`${origin}/order-confirmation?order=${id}`,cancel_url:`${origin}/${isVideo?'#dog-video':'#order'}`,integration_identifier:'petportrait_kqvcznra'},{idempotencyKey:`order-${id}`});
+  const session=await stripe.checkout.sessions.create({mode:'payment',line_items:lineItems,customer_email:email,client_reference_id:id,metadata:{order_id:id,site:'pet_portraits',offer,pet_name:isVideo?petName:'',holiday_message:offer==='christmas'?holidayMessage:''},success_url:`${origin}/order-confirmation?order=${id}`,cancel_url:`${origin}/${isVideo?'#dog-video':'#order'}`,integration_identifier:'petportrait_kqvcznra'},{idempotencyKey:`order-${id}`});
   await e.DB.prepare('UPDATE orders SET stripe_session_id=? WHERE id=?').bind(session.id,id).run();
   if(!session.url) throw new Error('Missing checkout URL');
   return Response.json({url:session.url},{headers:{'Cache-Control':'no-store'}});

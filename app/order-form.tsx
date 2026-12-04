@@ -42,17 +42,23 @@ export default function OrderForm({enabled=true,offer,onOfferChange}:{enabled?:b
    <option value="christmas">Christmas Special — $20 per pet</option>
    <option value="dog_video">Dedicated Dog Video — $50</option>
   </select>
-  <p className="muted" style={{fontSize:12,lineHeight:1.5}}>{isVideo?'Upload photos or videos of your dog, or share social links so we can find helpful material.':offer==='christmas'?'Two Christmas portraits per pet: one full-body and one face close-up.':'Two portraits per pet: one full-body and one face close-up.'}</p>
+  <p className="muted" style={{fontSize:12,lineHeight:1.5}}>{isVideo?'Tell us about your dog and share their social pages so we can create a personal story for the video.':offer==='christmas'?'Two Christmas portraits per pet: one full-body and one face close-up.':'Two portraits per pet: one full-body and one face close-up.'}</p>
   {!isVideo&&<><label>NUMBER OF PETS</label><div className="quantity"><button type="button" aria-label="Remove one pet" onClick={()=>setQuantity(Math.max(1,quantity-1))}>−</button><span>{quantity}</span><button type="button" aria-label="Add one pet" onClick={()=>setQuantity(Math.min(10,quantity+1))}>+</button></div></>}
   <div className="total"><span>{isVideo?'1 video':`${quantity} × $${unitPrice} USD`}</span><strong>${isVideo?50:quantity*unitPrice} USD</strong></div>
   <label htmlFor="email">EMAIL ADDRESS <span>REQUIRED</span></label>
   <input id="email" name="email" type="email" required placeholder="you@example.com" disabled={!enabled}/>
   {isVideo?<>
+   <label htmlFor="pet-name">DOG’S NAME <span>REQUIRED</span></label>
+   <input id="pet-name" name="pet_name" maxLength={80} required placeholder="Your dog’s name" disabled={!enabled}/>
+   <label htmlFor="dog-story">A LITTLE ABOUT YOUR DOG <span>OPTIONAL</span></label>
+   <textarea id="dog-story" name="dog_story" maxLength={1000} rows={4} placeholder="Personality, story, favorite things, or a short message you’d like us to include in the video’s narrative." disabled={!enabled}/>
+   <p className="muted" style={{fontSize:12,lineHeight:1.5}}>Every detail helps us create a video story that feels like your dog.</p>
    <label htmlFor="materials">DOG PHOTOS OR VIDEOS <span>UP TO 6 FILES</span></label>
    <input id="materials" name="materials" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple disabled={!enabled}/>
    <p className="muted" style={{fontSize:12,lineHeight:1.5}}>JPG, PNG, WebP, MP4 or MOV. Images up to 5 MB each; videos up to 25 MB each; 50 MB total.</p>
-   <label htmlFor="reference-links">INSTAGRAM, FACEBOOK OR OTHER LINKS <span>OPTIONAL</span></label>
-   <textarea id="reference-links" name="reference_links" maxLength={1200} rows={3} placeholder="Paste profile or video links that can help us create your dog’s video." disabled={!enabled}/>
+   <label htmlFor="reference-links">YOUR DOG’S SOCIAL MEDIA <span>OPTIONAL · VERY HELPFUL</span></label>
+   <textarea id="reference-links" name="reference_links" maxLength={1200} rows={3} placeholder="Instagram, Facebook, TikTok, or any page where we can learn more about your dog." disabled={!enabled}/>
+   <p className="muted" style={{fontSize:12,lineHeight:1.5}}>Please share your dog’s social profiles if you can. We’ll use them to learn more and make the video more personal.</p>
    <label htmlFor="location">LOCATION <span>OPTIONAL</span></label>
    <input id="location" name="location" maxLength={120} placeholder="City, state or country" disabled={!enabled}/>
   </>:<>
@@ -63,7 +69,7 @@ export default function OrderForm({enabled=true,offer,onOfferChange}:{enabled?:b
    {offer==='christmas'&&<><label htmlFor="holiday-message">SHORT MESSAGE <span>OPTIONAL</span></label><input id="holiday-message" name="holiday_message" maxLength={80} placeholder="Merry Christmas from our family" disabled={!enabled}/><p className="muted" style={{fontSize:12,lineHeight:1.5}}>Add a short message for your image, up to 80 characters.</p></>}
    <label htmlFor="instagram">INSTAGRAM USERNAME <span>OPTIONAL</span></label><input id="instagram" name="instagram" maxLength={40} placeholder="@username" disabled={!enabled}/>
   </>}
-  {!isVideo&&<label className="consent"><input type="checkbox" name="consent" value="yes" disabled={!enabled}/><span>I give permission to publish or tag my finished portraits on social media. <small>Optional</small></span></label>}
+  <label className="consent"><input type="checkbox" name="consent" value="yes" disabled={!enabled}/><span>{isVideo?'I give permission to publish or tag my finished dog video on social media.':'I give permission to publish or tag my finished portraits on social media.'} <small>Optional</small></span></label>
   {error&&<p role="alert">{error}</p>}
   <button className={'button'+(!enabled?' disabled':'')} type="submit" disabled={!enabled||busy}>{!enabled?'CHECKOUT COMING SOON':busy?'PLEASE WAIT':'CONTINUE TO CHECKOUT'} <span>↗</span></button>
   <p className="card-foot">YOUR FILES ARE PRIVATE &nbsp; · &nbsp; SECURE CHECKOUT</p>
