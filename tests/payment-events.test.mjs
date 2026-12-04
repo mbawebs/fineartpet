@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Stripe from 'stripe';
+import {classifyPayment} from '../lib/payment-events.mjs';
+const order={stripe_session_id:'cs_123',amount:7000};
+const session={id:'cs_123',amount_total:7000,currency:'usd',livemode:false,payment_status:'paid'};
+test('a valid paid session matches its own order and amount',()=>assert.equal(classifyPayment('checkout.session.completed',session,order,false),'paid'));
+test('pending and failed delayed payments cannot be mistaken for paid',()=>{assert.equal(classifyPayment('checkout.session.completed',{...session,payment_status:'unpaid'},order,false),'pending');assert.equal(classifyPayment('checkout.session.async_payment_failed',{...session,payment_status:'unpaid'},order,false),'failed')});
+test('wrong session, amount, currency, or environment is rejected',()=>{for(const changed of [{id:'cs_other'},{amount_total:3500},{currency:'mxn'},{livemode:true}]) assert.equal(classifyPayment('checkout.session.completed',{...session,...changed},order,false),'reject')});
+test('missing session binding is retried, not marked paid',()=>assert.equal(classifyPayment('checkout.session.completed',session,{...order,stripe_session_id:null},false),'retry'));
+test('Stripe signature verifies untouched body and rejects tampering',async()=>{const stripe=new Stripe('sk_test_not_a_real_key'); const secret='whsec_fake_for_local_test'; const payload=JSON.stringify({id:'evt_test',type:'checkout.session.completed',data:{object:session}}); const header=stripe.webhooks.generateTestHeaderString({payload,secret});assert.equal((await stripe.webhooks.constructEventAsync(payload,header,secret)).id,'evt_test');await assert.rejects(()=>stripe.webhooks.constructEventAsync(payload+' ',header,secret));});

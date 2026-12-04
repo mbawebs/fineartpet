@@ -1,0 +1,1 @@
+ALTER TABLE `orders` ADD `background` text DEFAULT 'black' NOT NULL;
